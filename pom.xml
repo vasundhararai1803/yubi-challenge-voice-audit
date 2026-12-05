@@ -94,6 +94,13 @@
     </dependencies>
 
     <build>
+        <!-- Tests live in a top-level tests/ folder (challenge repository layout), not src/test. -->
+        <testSourceDirectory>tests/java</testSourceDirectory>
+        <testResources>
+            <testResource>
+                <directory>tests/resources</directory>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

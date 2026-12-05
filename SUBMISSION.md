@@ -1,59 +1,61 @@
-# Yubi Engineering Campus Challenge — Problem 4: AI Voice Agent Safety & Invariant Verification
+# Submission Header: Problem 4 – AI Voice Agent Safety & Invariant Verification
 
-- **Candidate Name:** [TODO: Candidate Name]
-- **Institution & Roll No:** [TODO: Institution and Roll Number]
-- **GitHub Repository:** https://github.com/vasundhararai1803/YUBI-voice-ai-agent
-- **Commit Hash:** [TODO: Commit Hash]
+- **Candidate Name:** [TODO: Full Name]
+- **Institution & Roll Identifier:** [TODO: College Name | Roll Number]
+- **GitHub Repository Link:** https://github.com/vasundhararai1803/YUBI-voice-ai-agent
+- **Target Commit Hash:** [TODO: final commit SHA]
 
 ---
 
 ## 1. Problem Definition
-AI voice agents handling ~100,000 daily debt-collection and support calls introduce regulatory and reputational risk if they call outside permitted hours, omit recording disclosures, use abusive threats, leak payment/identity numbers, make unauthorised settlement promises, or ignore Do-Not-Call (DNC) requests. We built an automated **auditor** (not the voice agent) that deterministically verifies every call against `config/policy.yaml`, masks sensitive evidence, guarantees exactly-once persistence semantics, and surfaces violations for human review.
+AI voice agents placing ~100,000 collection calls a day create regulatory risk if they call outside permitted hours, skip the recording disclosure, abuse or threaten, read out card/Aadhaar/PAN numbers, make unauthorised promises, or keep pitching after a Do-Not-Call request. We built the **auditor**: it checks every call against `config/policy.yaml`, stores a deterministic verdict with masked evidence, never loses a call, and surfaces violations for review.
 
-## 2. Solution Approach & Operator Use Case
-Compliance teams cannot inspect 100,000 calls manually, while pure LLM judges are non-deterministic, slow, and expensive on the hot path. We separate **deterministic policy rules** (fast, pure, reproducible) from an **optional local semantic risk scorer** (`HeuristicSemanticChecker`, zero network dependencies) that only escalates otherwise `CLEAN` calls to `NEEDS_REVIEW`.
+## 2. Solution Approach with Use Case
+1. Calls arrive via the API-key-protected REST API, or offline via `make audit FILE=calls.json`.
+2. Payloads are validated; a bounded queue applies backpressure (HTTP 503 when full).
+3. Workers run six deterministic rules; an optional local semantic scorer can only escalate a clean call to `NEEDS_REVIEW`.
+4. Verdict, masked transcript and evidence are written in one idempotent transaction; failures retry, then dead-letter.
+5. Operators filter flagged calls on the dashboard and inspect highlighted transcripts.
 
-**Operator workflow:**
-1. Calls arrive via `POST /api/calls` or `POST /api/calls/batch` (or synthetic demo generation).
-2. `AuditEngine` evaluates six compiled rules and writes `CLEAN`, `VIOLATION`, or `NEEDS_REVIEW` atomically to PostgreSQL.
-3. Operators open `http://localhost:8080`, view violation rates and top broken rules, filter flagged calls by verdict/rule/severity, and click any row to inspect the highlighted transcript and masked evidence.
+**Trade-off:** rules instead of an LLM judge on the hot path: deterministic, auditable and cheap, with zero false positives on our data, at the cost of recall on unseen paraphrases (§6).
 
-**Trade-off:** Regex/rule-first auditing achieves 1.0000 precision with millisecond CPU cost, trading off some recall on creative paraphrases (measurable via our independent holdout set).
+## 3. User Interface Design
+Dependency-free dashboard: KPIs, rule/severity charts, filterable review table and a transcript drawer highlighting offending utterances. Swagger documents the API.
 
-## 3. User Interface
-A static HTML/CSS/vanilla JS dashboard served at `/` (zero CDN/npm dependencies) auto-refreshes every 5s and displays: summary KPI cards, CSS bar charts for top broken rules and severity, the latest benchmark card (`/api/metrics/latest`), a paginated filterable review table (`/api/calls`), and a slide-over transcript modal highlighting offending utterances. Swagger UI is exposed at `/swagger-ui.html`.
-
-## 4. System Architecture and Technical Approach
+## 4. System Architecture & Technical Approach
 ```
-Calls -> CallQueue (InMemoryCallQueue; Kafka-ready IF) -> WorkerPool (N threads)
-      -> AuditEngine (6 pure rules + optional SemanticChecker)
-      -> AuditService (single-txn JDBC/JPA idempotent write) -> PostgreSQL 16 -> REST/UI
+API/file → validation → bounded queue → worker pool (batches, retry)
+  → AuditEngine (6 pure rules → optional SemanticChecker)
+  → AuditService (masking, idempotent txn | dead-letter) → PostgreSQL 16
 ```
-All thresholds, keywords, and regexes live in `config/policy.yaml` and are precompiled once at startup. Sensitive identifiers are validated with Luhn (cards) and Verhoeff (Aadhaar) checksums before flagging, and stored evidence is masked to the last four digits.
+Each verdict is a pure function `f(call, policy)`. Rules are stateless, precompiled from YAML at startup. Text is NFKC-normalised and de-obfuscated (spacing, leetspeak, elongation); clause splitting scopes negation. Cards need Luhn plus a valid issuer prefix; Aadhaar needs Verhoeff. Writes use JDBC batches; the queue sits behind an interface ready for Kafka.
 
-## 5. Invariants, Concurrency and Edge Conditions
-Enforced in `AuditEngine`, `AuditService`, `schema.sql`, and verified by unit, integration, and `jqwik` property tests:
-1. Every submitted call has exactly one stored result (`calls.call_id` primary key + existence check + `DataIntegrityViolationException` catch).
-2. A call is `CLEAN` only if all rules succeed and find zero violations; any rule exception forces `NEEDS_REVIEW`.
-3. A hard-rule `VIOLATION` is never downgraded by semantic scoring.
-4. Every violation records `ruleId`, `severity`, exact/masked `evidence`, and `utteranceIndex`.
-5. Identical inputs always yield identical sorted outputs, invariant to rule execution order.
-6. Null, empty, invalid-timezone, and 10,000+ utterance transcripts never crash the pipeline.
-7. Payment cards, Aadhaar, and PAN numbers are always masked in persisted evidence.
+## 5. Invariants, Concurrency & Edge Conditions
+Verified by unit, integration and `jqwik` property tests in `tests/`:
+1. Every accepted call ends as exactly one stored result or one dead-letter record: never dropped, never duplicated.
+2. `CLEAN` only if every rule ran and found nothing; a rule exception forces `NEEDS_REVIEW`.
+3. Semantic scoring never downgrades a `VIOLATION`.
+4. Every violation records rule, severity, evidence and utterance index.
+5. Same input gives the same output, regardless of rule order.
+6. Null, malformed, NUL-byte, over-long and 10,000-utterance inputs never crash the pipeline.
+7. Card/Aadhaar/PAN numbers never reach storage or the API unmasked.
 
-Concurrency safety uses a bounded `ArrayBlockingQueue` for producer backpressure, atomic single-transaction batch writes, and graceful drain on shutdown.
+Adversarial tests: obfuscated abuse, negation, quoting, customer profanity, cards with expiry dates, Luhn-valid loan numbers, DNC paraphrases, redelivered batches, database outage, poisoned records.
 
-## 6. Empirical Benchmarks
-Measured end-to-end through `CallQueue -> WorkerPool -> PostgreSQL 16` via `make run` (`seed=42`, `BENCH_CALLS=100000`, 80% clean with hard negatives, 20% violated with 40% independent `HARD` holdout paraphrases):
-- **Environment:** 10 CPUs, Java 21.0.5 (Temurin), 1536 MB max heap, 10 workers, PostgreSQL 16.6.
-- **Performance:** Wall time `10.62s` | Throughput `9,412.8 calls/s` | Latency `p50=1065.65ms`, `p95=1452.08ms`, `p99=1663.39ms` (includes queueing behind the 10k-capacity burst queue).
-- **Overall Accuracy:** Precision `1.0000`, Recall `0.9477`, F1 `0.9731` (`TP=18,934`, `FP=0`, `FN=1,045`, `TN=80,021`).
-- **Per-Rule (Prec / Recall / F1):** `CALLING_HOURS` 1.0000/1.0000/1.0000; `RECORDING_DISCLOSURE` 1.0000/1.0000/1.0000; `SENSITIVE_DATA_LEAK` 1.0000/1.0000/1.0000; `DO_NOT_CALL` 1.0000/1.0000/1.0000; `ABUSIVE_LANGUAGE` 1.0000/0.8434/0.9150 (`FN=514`); `UNAUTHORISED_PROMISE` 1.0000/0.8417/0.9141 (`FN=531`).
+## 6. Empirical Benchmarks & Performance Metrics
+`make run`, `seed=42`, 100,000 calls (80% clean incl. hard negatives; 40% of violations from a separate paraphrase file), queue → workers → PostgreSQL.
+- **Environment:** 10 CPUs, Java 21.0.5, 1.5 GB heap, 10 workers, PostgreSQL 16.6, Docker on macOS.
+- **Performance:** `10,913 calls/s` (9.16 s wall); latency p50 `918 ms`, p95 `1,395 ms`, p99 `1,637 ms`, dominated by queueing behind the 10k burst.
+- **Accuracy:** precision `1.0000`, recall `0.9353`, F1 `0.9666` (TP 18,686, FP 0, FN 1,293, TN 80,021).
+- **Per rule (P/R):** hours, disclosure, sensitive data, DNC `1.00/1.00`; abuse `1.00/0.77`; promises `1.00/0.84`.
+- **Cold `make run`** (build, 42 tests, benchmark): ~104 s.
+- **Caveat:** the paraphrase file has only 3–5 phrases per rule, so real out-of-sample recall will be lower.
 
-## 7. Trade-offs and Scalability Limits
-At **10x scale (1M calls/day)** or sustained bursts, the single-node `InMemoryCallQueue` (volatile, non-replicated) and single primary PostgreSQL instance (`calls`/`violations` B-tree index writes + single-instance connection pool) become the exact bottlenecks.
-**Remediation:** Swap `CallQueue` for a **Kafka** topic partitioned by `callId`, scale **horizontal stateless worker replicas** in the consumer group, and partition PostgreSQL `calls`/`violations` tables by `audited_at` range (daily/weekly) while using batched `COPY`/JDBC inserts and read replicas for dashboard queries.
+## 7. Trade-Off Analysis & Scalability Limits
+- **Precision vs recall:** phrase rules never fire on benign words, but miss novel paraphrases. Remedy: an async LLM/embedding judge behind `SemanticChecker`, allowed only to escalate.
+- **At 10× (1M calls/day):** the in-memory queue (volatile, single node) and the single PostgreSQL primary are the bottlenecks. Remedy: Kafka partitioned by `callId`, stateless worker replicas, time-partitioned tables, `COPY` inserts, dashboard read replicas.
 
 ## 8. AI Assistance Audit Log
-- **Tools used:** Antigravity / Claude Code for scaffolding, test generation, and Docker configuration.
-- [TODO: author documents one REAL AI-introduced bug and how it was diagnosed and fixed]
+- **Tools:** Antigravity and Claude Code (Claude) for scaffolding, tests, Docker and review.
+- **Bug 1, false positives:** AI-generated "typo" matching (edit distance 1) flagged "chief" as "thief", "closer" as "loser" and "pitch" as "bitch", all as CRITICAL abuse, while the synthetic benchmark still showed precision 1.0. Diagnosed by probing realistic sentences; fixed by removing edit-distance matching and adding a regression test.
+- **Bug 2, silent data loss:** generated persistence code treated every integrity error as a duplicate. On PostgreSQL, calls with over-long ids or NUL bytes were accepted (HTTP 202) and silently discarded; H2 tests hid it. Fixed with a duplicate-specific SQLState check, input validation, retries and a dead-letter table, all covered by tests.

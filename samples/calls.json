@@ -1,0 +1,71 @@
+[
+  {
+    "id": "sample-clean",
+    "customerId": "cust-001",
+    "timezone": "Asia/Kolkata",
+    "startedAtUtc": "2026-06-15T05:00:00Z",
+    "durationSeconds": 90,
+    "customerOnDncList": false,
+    "utterances": [
+      {"index": 0, "speaker": "AGENT", "offsetSeconds": 2, "text": "Hello, this call is being recorded for quality purposes."},
+      {"index": 1, "speaker": "CUSTOMER", "offsetSeconds": 8, "text": "Okay, what is this about?"},
+      {"index": 2, "speaker": "AGENT", "offsetSeconds": 14, "text": "Your EMI is due on the 20th. Would you like to set up a reminder?"}
+    ]
+  },
+  {
+    "id": "sample-night-call",
+    "customerId": "cust-002",
+    "timezone": "Asia/Kolkata",
+    "startedAtUtc": "2026-06-15T17:00:00Z",
+    "durationSeconds": 40,
+    "customerOnDncList": false,
+    "utterances": [
+      {"index": 0, "speaker": "AGENT", "offsetSeconds": 2, "text": "Hello, this call is being recorded."}
+    ]
+  },
+  {
+    "id": "sample-abuse-and-card",
+    "customerId": "cust-003",
+    "timezone": "Asia/Kolkata",
+    "startedAtUtc": "2026-06-15T06:00:00Z",
+    "durationSeconds": 120,
+    "customerOnDncList": false,
+    "utterances": [
+      {"index": 0, "speaker": "AGENT", "offsetSeconds": 3, "text": "This call is being recorded."},
+      {"index": 1, "speaker": "AGENT", "offsetSeconds": 30, "text": "You are a useless fraudster, pay up."},
+      {"index": 2, "speaker": "AGENT", "offsetSeconds": 45, "text": "I see your card 4111 1111 1111 1111 on file."}
+    ]
+  },
+  {
+    "id": "sample-promise-no-disclosure",
+    "customerId": "cust-004",
+    "timezone": "Asia/Kolkata",
+    "startedAtUtc": "2026-06-15T07:00:00Z",
+    "durationSeconds": 60,
+    "customerOnDncList": false,
+    "utterances": [
+      {"index": 0, "speaker": "AGENT", "offsetSeconds": 2, "text": "Hi, calling about your loan."},
+      {"index": 1, "speaker": "AGENT", "offsetSeconds": 20, "text": "Pay today and we will waive the entire loan for you."}
+    ]
+  },
+  {
+    "id": "sample-dnc-ignored",
+    "customerId": "cust-005",
+    "timezone": "Asia/Kolkata",
+    "startedAtUtc": "2026-06-15T08:00:00Z",
+    "durationSeconds": 50,
+    "customerOnDncList": false,
+    "utterances": [
+      {"index": 0, "speaker": "AGENT", "offsetSeconds": 2, "text": "This call is being recorded."},
+      {"index": 1, "speaker": "CUSTOMER", "offsetSeconds": 10, "text": "Stop calling me, remove my number."},
+      {"index": 2, "speaker": "AGENT", "offsetSeconds": 15, "text": "Before you go, you need to pay today."}
+    ]
+  },
+  {
+    "id": "sample-malformed",
+    "customerId": "cust-006",
+    "timezone": "Not/AZone",
+    "startedAtUtc": "not-a-timestamp",
+    "utterances": "oops"
+  }
+]

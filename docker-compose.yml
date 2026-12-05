@@ -1,12 +1,12 @@
 services:
   postgres:
-    image: postgres:16.6-alpine
+    image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
     environment:
       POSTGRES_DB: voiceaudit
       POSTGRES_USER: voiceaudit
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in environment or .env}
-    ports:
-      - "127.0.0.1:5432:5432"
+    # No host port: only the app talks to Postgres, over the compose network. Publishing 5432
+    # would also clash with any Postgres already running on the evaluator's machine.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U voiceaudit -d voiceaudit"]
       interval: 3s
@@ -23,7 +23,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "${APP_PORT:-8080}:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/voiceaudit
       SPRING_DATASOURCE_USERNAME: voiceaudit
@@ -36,11 +36,6 @@ services:
       AUDIT_SEMANTIC: ${AUDIT_SEMANTIC:-heuristic}
       BENCH_CALLS: ${BENCH_CALLS:-100000}
       BENCH_SEED: ${BENCH_SEED:-42}
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health || exit 1"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
     volumes:
       - ./config:/app/config:ro
       - audit_data:/app/data

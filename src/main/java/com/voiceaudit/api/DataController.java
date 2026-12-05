@@ -3,6 +3,7 @@ package com.voiceaudit.api;
 import com.voiceaudit.datagen.LabelledCall;
 import com.voiceaudit.datagen.ViolationInjector;
 import com.voiceaudit.pipeline.CallQueue;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,16 +32,21 @@ public class DataController {
             @RequestParam(defaultValue = "1000") int count,
             @RequestParam(defaultValue = "42") long seed) throws InterruptedException {
         int clamped = Math.min(Math.max(count, 1), 20_000);
-        // Offset seed with current time bucket or keep deterministic per seed?
-        // Deterministic per seed, and unique suffix isn't needed unless user clicks multiple times;
-        // if user clicks repeatedly with default seed, add timestamp-free deterministic or batch?
-        // Prompt: POST /api/demo/generate?count=1000&seed=42
+        // Deterministic per seed: the same seed always yields the same calls (and call ids).
         List<LabelledCall> generated = injector.generateDataset(clamped, seed);
+        int enqueued = 0;
         for (LabelledCall lc : generated) {
-            callQueue.enqueue(lc.call());
+            // Bounded wait instead of a blocking put, so a full queue can't hang the request thread.
+            if (!callQueue.offer(lc.call(), 2000)) {
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                        "error", "Audit queue is full, try again later",
+                        "enqueued", enqueued,
+                        "seed", seed));
+            }
+            enqueued++;
         }
         return ResponseEntity.accepted().body(Map.of(
-                "enqueued", generated.size(),
+                "enqueued", enqueued,
                 "seed", seed
         ));
     }
