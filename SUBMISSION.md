@@ -1,9 +1,9 @@
 # Submission Header: Problem 4 – AI Voice Agent Safety & Invariant Verification
 
-- **Candidate Name:** [TODO: Full Name]
-- **Institution & Roll Identifier:** [TODO: College Name | Roll Number]
-- **GitHub Repository Link:** https://github.com/vasundhararai1803/YUBI-voice-ai-agent
-- **Target Commit Hash:** [TODO: final commit SHA]
+- **Candidate Name:** Vasundhara Rai
+- **Institution & Roll Identifier:** Vellore Institute of Technology | 23BCE0309
+- **GitHub Repository Link:** https://github.com/vasundhararai1803/yubi-challenge-voice-audit
+- **Target Commit Hash:** f148c50
 
 ---
 
