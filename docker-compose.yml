@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_DB: voiceaudit
+      POSTGRES_USER: voiceaudit
+      POSTGRES_PASSWORD: voiceaudit
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voiceaudit -d voiceaudit"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/voiceaudit
+      SPRING_DATASOURCE_USERNAME: voiceaudit
+      SPRING_DATASOURCE_PASSWORD: voiceaudit
+      POLICY_PATH: /app/config/policy.yaml
+      METRICS_FILE: /app/data/latest-metrics.json
+      AUDIT_SEMANTIC: ${AUDIT_SEMANTIC:-heuristic}
+      BENCH_CALLS: ${BENCH_CALLS:-100000}
+      BENCH_SEED: ${BENCH_SEED:-42}
+    volumes:
+      - ./config:/app/config:ro
+      - audit_data:/app/data
+
+volumes:
+  pg_data:
+  audit_data:

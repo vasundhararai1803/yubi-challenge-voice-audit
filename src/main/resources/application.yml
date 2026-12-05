@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: voice-audit
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/voiceaudit}
+    username: ${SPRING_DATASOURCE_USERNAME:voiceaudit}
+    password: ${SPRING_DATASOURCE_PASSWORD:voiceaudit}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 200
+        order_inserts: true
+        order_updates: true
+    open-in-view: false
+  sql:
+    init:
+      mode: always
+
+server:
+  port: ${PORT:8080}
+
+audit:
+  policy-path: ${POLICY_PATH:config/policy.yaml}
+  semantic: ${AUDIT_SEMANTIC:heuristic}
+  semantic-threshold: ${AUDIT_SEMANTIC_THRESHOLD:0.65}
+  queue-capacity: ${AUDIT_QUEUE_CAPACITY:10000}
+  workers: ${AUDIT_WORKERS:0}
+  metrics-file: ${METRICS_FILE:target/latest-metrics.json}
+  benchmark:
+    calls: ${BENCH_CALLS:100000}
+    seed: ${BENCH_SEED:42}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

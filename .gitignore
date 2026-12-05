@@ -1,0 +1,3 @@
+target/
+.jqwik-database
+*.log

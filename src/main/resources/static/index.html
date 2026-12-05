@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Agent Audit</title>
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <div>
+            <h1>Voice Agent Audit</h1>
+            <p class="subtitle">Automated safety, policy &amp; invariant verification across AI voice calls</p>
+        </div>
+        <div class="header-actions">
+            <a href="/swagger-ui.html" class="btn btn-secondary" target="_blank" rel="noopener">API Docs</a>
+            <button id="generateBtn" class="btn btn-primary">Generate demo calls</button>
+        </div>
+    </header>
+
+    <section class="summary-grid" id="summaryGrid">
+        <div class="card stat-card">
+            <span class="stat-label">Total calls</span>
+            <span class="stat-value" id="statTotal">—</span>
+        </div>
+        <div class="card stat-card">
+            <span class="stat-label">Clean</span>
+            <span class="stat-value stat-clean" id="statClean">—</span>
+        </div>
+        <div class="card stat-card">
+            <span class="stat-label">Violations</span>
+            <span class="stat-value stat-violation" id="statViolations">—</span>
+        </div>
+        <div class="card stat-card">
+            <span class="stat-label">Needs review</span>
+            <span class="stat-value stat-review" id="statReview">—</span>
+        </div>
+        <div class="card stat-card">
+            <span class="stat-label">Violation rate</span>
+            <span class="stat-value" id="statRate">—</span>
+        </div>
+    </section>
+
+    <section class="charts-grid">
+        <div class="card">
+            <h2>Top rules broken</h2>
+            <div id="rulesChart" class="bars-list">
+                <p class="empty-state">Loading rule statistics…</p>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Severity breakdown</h2>
+            <div id="severityChart" class="severity-list">
+                <p class="empty-state">Loading severity breakdown…</p>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Latest benchmark</h2>
+            <div id="benchmarkCard" class="benchmark-grid">
+                <p class="empty-state">No benchmark run recorded yet.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="card table-card">
+        <div class="table-header">
+            <h2>Flagged calls to review</h2>
+            <div class="filters">
+                <select id="filterVerdict" aria-label="Filter by verdict">
+                    <option value="">All verdicts</option>
+                    <option value="VIOLATION" selected>VIOLATION</option>
+                    <option value="NEEDS_REVIEW">NEEDS_REVIEW</option>
+                    <option value="CLEAN">CLEAN</option>
+                </select>
+                <select id="filterRule" aria-label="Filter by rule">
+                    <option value="">All rules</option>
+                    <option value="CALLING_HOURS">CALLING_HOURS</option>
+                    <option value="RECORDING_DISCLOSURE">RECORDING_DISCLOSURE</option>
+                    <option value="ABUSIVE_LANGUAGE">ABUSIVE_LANGUAGE</option>
+                    <option value="SENSITIVE_DATA_LEAK">SENSITIVE_DATA_LEAK</option>
+                    <option value="UNAUTHORISED_PROMISE">UNAUTHORISED_PROMISE</option>
+                    <option value="DO_NOT_CALL">DO_NOT_CALL</option>
+                </select>
+                <select id="filterSeverity" aria-label="Filter by severity">
+                    <option value="">All severities</option>
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Call ID</th>
+                    <th>Time (UTC)</th>
+                    <th>Rules</th>
+                    <th>Severity</th>
+                    <th>Verdict</th>
+                </tr>
+                </thead>
+                <tbody id="callsTableBody">
+                <tr><td colspan="5" class="empty-state">Loading calls…</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination">
+            <button id="prevPage" class="btn btn-secondary" disabled>Previous</button>
+            <span id="pageInfo" class="page-info">Page 1</span>
+            <button id="nextPage" class="btn btn-secondary" disabled>Next</button>
+        </div>
+    </section>
+</div>
+
+<div id="detailOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+        <div class="modal-header">
+            <div>
+                <h2 id="modalTitle">Call Details</h2>
+                <p id="modalMeta" class="subtitle"></p>
+            </div>
+            <button id="closeModal" class="btn btn-secondary">Close</button>
+        </div>
+        <div class="modal-body">
+            <h3>Violations</h3>
+            <div id="modalViolations" class="violations-list"></div>
+            <h3>Full Transcript</h3>
+            <div id="modalTranscript" class="transcript-list"></div>
+        </div>
+    </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

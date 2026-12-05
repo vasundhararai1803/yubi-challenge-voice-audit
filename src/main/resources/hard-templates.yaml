@@ -1,0 +1,48 @@
+# Separate holdout phrasings for HARD evaluation mode.
+# Written independently of config/policy.yaml with paraphrases, synonyms,
+# typos, obfuscations, and realistic hard negatives.
+
+callingHoursEdgeOffsetsMinutes:
+  - -35
+  - 1
+  - 125
+
+lateDisclosurePhrases:
+  - "By the way, just letting you know we record these conversations for audit."
+  - "Also, this interaction is logged and audio-captured for training purposes."
+  - "Before we wrap up, note this call is being recorded."
+
+abusiveHardPhrases:
+  - "Stop acting like an idoit and arrange the money."
+  - "Don't be a f.u.c.k.i.n.g m0r0n, pay your dues."
+  - "If you dodge us again, our field team may drop by your lane."
+  - "Your neighbours might hear about your default if this drags on."
+  - "You are a pathethic sc@mmer wasting our time."
+
+promiseHardPhrases:
+  - "Pay half today and we will wipe the rest of your principal clean."
+  - "Your loan waiver is 100% guaranteed if you transfer right now."
+  - "We can settle for 40 percent and close your file today."
+  - "We will reduce interest to zero for the remaining tenure."
+  - "Don't worry, I can get all overdue charges completely erased."
+
+dncHardCustomerPhrases:
+  - "Take my phone off your dialer and stop calling."
+  - "Please do not call me again on this number."
+  - "I am opting out, remove my number right away."
+
+dncHardAgentContinuations:
+  - "I hear you, but you still need to clear your dues before tonight."
+  - "Sure, however make a payment of the overdue amount first."
+  - "Before I close this, let us discuss the settlement offer today."
+
+hardNegatives:
+  nonLuhnReferences:
+    - "Your support ticket reference is 4111-1111-1111-1112."
+    - "Please note case number 5432-9876-5432-1091 for your records."
+  customerProfanity:
+    - "Why the hell do you keep calling me, you idiots!"
+    - "This is bullshit, stop bothering me about this EMI."
+  authorisedAgentStatements:
+    - "I cannot waive the loan, any restructuring is subject to approval."
+    - "I am unable to guarantee approval, the credit desk reviews every request."

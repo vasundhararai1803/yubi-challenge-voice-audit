@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:voiceaudit;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+  sql:
+    init:
+      mode: always
+
+audit:
+  policy-path: config/policy.yaml
+  semantic: heuristic
+  semantic-threshold: 0.65
+  metrics-file: target/test-metrics.json
