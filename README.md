@@ -109,28 +109,3 @@ make down
 6. Malformed, empty, or huge (10k+ utterances) input never crashes the pipeline.
 7. Sensitive values (card, Aadhaar, PAN) are masked in stored transcripts, evidence and dead-letter records.
 
-## Project Layout
-
-```
-yubi-challenge-voice-audit/
-  README.md, SUBMISSION.md, Dockerfile, docker-compose.yml, Makefile, pom.xml
-  config/policy.yaml               all rule thresholds, phrases and regexes
-  samples/calls.json               sample input for `make audit`
-  src/main/resources/db/migration/ Flyway schema migrations
-  src/main/java/com/voiceaudit/
-    VoiceAuditApplication.java
-    model/      Call, Utterance, Speaker, Violation, Severity, Verdict, AuditResult
-    policy/     PolicyConfig, PolicyLoader
-    rules/      Rule, RuleRegistry, TextNormalizer, impl/ (6 rule classes)
-    engine/     AuditEngine
-    semantic/   SemanticChecker, HeuristicSemanticChecker, NoOpSemanticChecker
-    pipeline/   CallQueue, InMemoryCallQueue, WorkerPool, AuditService
-    store/      Call/Violation/DeadLetter entities and repositories
-    api/        AuditController, StatsController, DataController, ApiKeyAuthFilter, OpenApiConfig
-    cli/        AuditFileRunner (offline `make audit`)
-    datagen/    SyntheticCallGenerator, ViolationInjector, LabelledCall
-    benchmark/  BenchmarkRunner
-  src/main/resources/static/  index.html, app.css, app.js
-  tests/java/com/voiceaudit/       rules/, engine/, pipeline/, adversarial/, datagen/, cli/
-  tests/resources/                 test configuration (in-memory H2)
-```
