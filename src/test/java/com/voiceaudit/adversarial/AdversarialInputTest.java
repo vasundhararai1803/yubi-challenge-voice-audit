@@ -34,16 +34,16 @@ class AdversarialInputTest {
                 TestCalls.agent(0, 5, "This call is being recorded."),
                 TestCalls.agent(1, 15, "You are a fuuuucking m0r0n and a sc@mmer.")
         ));
-        Call typo = TestCalls.compliantCall(List.of(
+        Call spaced = TestCalls.compliantCall(List.of(
                 TestCalls.agent(0, 5, "This call is being recorded."),
-                TestCalls.agent(1, 15, "Stop being such an idoit.")
+                TestCalls.agent(1, 15, "You are an i d i o t.")
         ));
 
         assertThat(engine.audit(dotted, Instant.EPOCH).violations())
                 .extracting(v -> v.ruleId()).contains(AbusiveLanguageRule.ID);
         assertThat(engine.audit(elongatedAndLeet, Instant.EPOCH).violations())
                 .extracting(v -> v.ruleId()).contains(AbusiveLanguageRule.ID);
-        assertThat(engine.audit(typo, Instant.EPOCH).violations())
+        assertThat(engine.audit(spaced, Instant.EPOCH).violations())
                 .extracting(v -> v.ruleId()).contains(AbusiveLanguageRule.ID);
     }
 

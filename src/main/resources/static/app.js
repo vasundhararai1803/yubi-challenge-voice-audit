@@ -24,8 +24,31 @@ function formatTime(iso) {
     return iso.replace('T', ' ').slice(0, 19);
 }
 
-async function fetchJson(url, options) {
-    const res = await fetch(url, options);
+const API_KEY_STORAGE = 'voiceAuditApiKey';
+let authCancelled = false;
+
+function storedApiKey() {
+    return sessionStorage.getItem(API_KEY_STORAGE) || '';
+}
+
+async function fetchJson(url, options = {}) {
+    const usedKey = storedApiKey();
+    const res = await fetch(url, {
+        ...options,
+        headers: { ...(options.headers || {}), 'X-API-Key': usedKey }
+    });
+    if (res.status === 401) {
+        // Several requests run in parallel: if another one already got a new key, just retry.
+        if (storedApiKey() !== usedKey) return fetchJson(url, options);
+        if (authCancelled) throw new Error('API key required');
+        const key = window.prompt('Enter the audit API key (AUDIT_API_KEY):');
+        if (!key) {
+            authCancelled = true;
+            throw new Error('API key required');
+        }
+        sessionStorage.setItem(API_KEY_STORAGE, key.trim());
+        return fetchJson(url, options);
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
 }

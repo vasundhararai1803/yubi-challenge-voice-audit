@@ -85,6 +85,12 @@ public class BenchmarkRunner implements ApplicationRunner {
         }
         int totalCalls = defaultCalls;
         long seed = defaultSeed;
+        String schema = jdbcTemplate.queryForObject("SELECT current_schema()", String.class);
+        if ("public".equalsIgnoreCase(schema) && !args.containsOption("allow-public-schema")) {
+            throw new IllegalStateException("Refusing to benchmark in the 'public' schema, which holds real audit data. "
+                    + "Point the datasource at a separate schema (e.g. ?currentSchema=benchmark, as `make run` does), "
+                    + "or pass --allow-public-schema to override.");
+        }
         BenchmarkReport report = executeBenchmark(totalCalls, seed);
         printReport(report);
         saveReport(report);
@@ -95,11 +101,13 @@ public class BenchmarkRunner implements ApplicationRunner {
     }
 
     public BenchmarkReport executeBenchmark(int totalCalls, long seed) throws InterruptedException {
-        jdbcTemplate.execute("DELETE FROM violations");
-        jdbcTemplate.execute("DELETE FROM calls");
-
         ViolationInjector injector = new ViolationInjector();
         List<LabelledCall> dataset = injector.generateDataset(totalCalls, seed);
+
+        // Remove only rows left by a previous run of this same dataset (ids are deterministic per seed),
+        // never the whole table. Violations go with their call via ON DELETE CASCADE.
+        jdbcTemplate.batchUpdate("DELETE FROM calls WHERE call_id = ?",
+                dataset.stream().map(lc -> new Object[]{lc.call().id()}).toList());
 
         Map<String, Long> enqueueTimeNs = new ConcurrentHashMap<>(totalCalls);
         long[] latenciesNs = new long[totalCalls];

@@ -4,7 +4,7 @@ spring:
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/voiceaudit}
     username: ${SPRING_DATASOURCE_USERNAME:voiceaudit}
-    password: ${SPRING_DATASOURCE_PASSWORD:voiceaudit}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -16,12 +16,28 @@ spring:
         order_inserts: true
         order_updates: true
     open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # Databases created by the old schema.sql have tables but no Flyway history:
+    # baseline at 0 so V1 (all IF NOT EXISTS) still runs and adds dead_letter_calls.
+    baseline-on-migrate: true
+    baseline-version: 0
   sql:
     init:
-      mode: always
+      mode: never
 
 server:
   port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
 
 audit:
   policy-path: ${POLICY_PATH:config/policy.yaml}
@@ -30,6 +46,13 @@ audit:
   queue-capacity: ${AUDIT_QUEUE_CAPACITY:10000}
   workers: ${AUDIT_WORKERS:0}
   metrics-file: ${METRICS_FILE:target/latest-metrics.json}
+  dead-letter-file: ${DEAD_LETTER_FILE:target/dlq-fallback.jsonl}
+  auth:
+    enabled: ${AUDIT_AUTH_ENABLED:true}
+    api-key: ${AUDIT_API_KEY}
+  retry:
+    max-attempts: ${AUDIT_RETRY_MAX_ATTEMPTS:10}
+    backoff-ms: ${AUDIT_RETRY_BACKOFF_MS:200}
   benchmark:
     calls: ${BENCH_CALLS:100000}
     seed: ${BENCH_SEED:42}

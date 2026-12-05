@@ -34,5 +34,12 @@ class DoNotCallRuleTest {
         assertThat(rule.check(violationCall)).hasSize(1);
         assertThat(rule.check(violationCall).get(0).utteranceIndex()).isEqualTo(2);
         assertThat(rule.check(politeCloseCall)).isEmpty();
+
+        Call ringMeCall = TestCalls.compliantCall(List.of(
+                TestCalls.agent(0, 4, "This call is being recorded."),
+                TestCalls.customer(1, 10, "Please don't ring me anymore."),
+                TestCalls.agent(2, 16, "Before you go, you must pay today.")
+        ));
+        assertThat(rule.check(ringMeCall)).hasSize(1);
     }
 }

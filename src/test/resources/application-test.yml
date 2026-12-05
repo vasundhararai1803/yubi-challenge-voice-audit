@@ -7,12 +7,21 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
   sql:
     init:
-      mode: always
+      mode: never
 
 audit:
   policy-path: config/policy.yaml
   semantic: heuristic
   semantic-threshold: 0.65
   metrics-file: target/test-metrics.json
+  auth:
+    enabled: true
+    api-key: test-secret-key
+  retry:
+    max-attempts: 2
+    backoff-ms: 10

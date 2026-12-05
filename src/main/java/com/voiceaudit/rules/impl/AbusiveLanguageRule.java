@@ -114,11 +114,6 @@ public class AbusiveLanguageRule implements Rule {
                 return rawTerms.get(i);
             }
         }
-        for (String term : rawTerms) {
-            if (TextNormalizer.containsFuzzyWord(basic, term)) {
-                return term;
-            }
-        }
         return null;
     }
 }

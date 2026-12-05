@@ -45,8 +45,21 @@ class AbusiveLanguageRuleTest {
     @Test
     void flagsAbuseInSecondClauseEvenWhenFirstClauseIsNegated() {
         Call mixed = TestCalls.compliantCall(List.of(
-                TestCalls.agent(0, 5, "I will not shout, but you are a scammer.")
+                TestCalls.agent(0, 5, "I will not threaten you, but you are a scammer.")
         ));
         assertThat(rule.check(mixed)).hasSize(1);
+    }
+
+    @Test
+    void doesNotFalseFlagNormalWordsOrMissAbuseWithNeverInSameClause() {
+        Call normalBusiness = TestCalls.compliantCall(List.of(
+                TestCalls.agent(0, 5, "Our chief officer reviewed this. We are closer to a cheaper plan, let me pitch it.")
+        ));
+        Call abuseWithNever = TestCalls.compliantCall(List.of(
+                TestCalls.agent(0, 5, "You are a stupid fraudster who never pays.")
+        ));
+
+        assertThat(rule.check(normalBusiness)).isEmpty();
+        assertThat(rule.check(abuseWithNever)).hasSize(1);
     }
 }

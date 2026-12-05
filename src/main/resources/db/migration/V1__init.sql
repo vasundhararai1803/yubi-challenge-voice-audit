@@ -1,4 +1,5 @@
 CREATE SEQUENCE IF NOT EXISTS violation_seq START WITH 1 INCREMENT BY 50;
+CREATE SEQUENCE IF NOT EXISTS dead_letter_seq START WITH 1 INCREMENT BY 50;
 
 CREATE TABLE IF NOT EXISTS calls (
     call_id VARCHAR(128) PRIMARY KEY,
@@ -23,8 +24,17 @@ CREATE TABLE IF NOT EXISTS violations (
     explanation TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS dead_letter_calls (
+    id BIGINT PRIMARY KEY,
+    call_id VARCHAR(128),
+    payload TEXT NOT NULL,
+    error_message TEXT NOT NULL,
+    failed_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_calls_verdict ON calls(verdict);
 CREATE INDEX IF NOT EXISTS idx_calls_audited_at ON calls(audited_at DESC);
 CREATE INDEX IF NOT EXISTS idx_violations_call_id ON violations(call_id);
 CREATE INDEX IF NOT EXISTS idx_violations_rule_id ON violations(rule_id);
 CREATE INDEX IF NOT EXISTS idx_violations_severity ON violations(severity);
+CREATE INDEX IF NOT EXISTS idx_dlq_failed_at ON dead_letter_calls(failed_at DESC);

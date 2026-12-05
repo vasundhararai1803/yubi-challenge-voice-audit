@@ -1,3 +1,4 @@
 target/
 .jqwik-database
 *.log
+.env

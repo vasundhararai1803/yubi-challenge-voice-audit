@@ -40,6 +40,12 @@ This builds and starts PostgreSQL 16 + the Spring Boot app via Docker Compose, r
 - **Dashboard**: http://localhost:8080
 - **Swagger UI**: http://localhost:8080/swagger-ui.html
 
+**Credentials.** On first run `make run` writes a `.env` with a random `POSTGRES_PASSWORD` and `AUDIT_API_KEY` (see `.env.example`). Every `/api/**` request needs the header `X-API-Key: <AUDIT_API_KEY>`. The dashboard asks for the key once per browser tab, and Swagger has an **Authorize** button. `/actuator/health` is public. The app will not start with auth enabled and no key set.
+
+**Benchmark isolation.** The benchmark runs in its own `benchmark` PostgreSQL schema and refuses to run in `public`, where real audit data lives. Its calls therefore don't show on the dashboard; only its metrics card does.
+
+**Failed writes.** Database failures are retried with exponential backoff (`AUDIT_RETRY_MAX_ATTEMPTS`, `AUDIT_RETRY_BACKOFF_MS`). A call that still can't be stored goes to the `dead_letter_calls` table (or `/app/data/dlq-fallback.jsonl` if the database itself is down) with its transcript masked. It is never dropped silently.
+
 To run only the test suite:
 
 ```bash

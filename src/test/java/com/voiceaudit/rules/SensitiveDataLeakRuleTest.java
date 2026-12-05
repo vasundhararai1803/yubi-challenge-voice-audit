@@ -47,6 +47,20 @@ class SensitiveDataLeakRuleTest {
         assertThat(rule.check(customerSpeaks)).isEmpty();
     }
 
+    @Test
+    void detectsCardFollowedByExpiryAndIgnoresLoanAccountNumber() {
+        Call cardWithExpiry = TestCalls.compliantCall(List.of(
+                TestCalls.agent(0, 10, "Your card 4111 1111 1111 1111 05/27 is expired.")
+        ));
+        Call loanAccount = TestCalls.compliantCall(List.of(
+                TestCalls.agent(0, 10, "Your loan account number 4111 1111 1111 1111 is active.")
+        ));
+
+        assertThat(rule.check(cardWithExpiry)).hasSize(1);
+        assertThat(rule.check(loanAccount)).isEmpty();
+        assertThat(rule.maskText("Your card 4111 1111 1111 1111 05/27")).doesNotContain("4111 1111");
+    }
+
     private String findVerhoeffValid(String prefix11) {
         for (int d = 0; d <= 9; d++) {
             String candidate = prefix11 + d;

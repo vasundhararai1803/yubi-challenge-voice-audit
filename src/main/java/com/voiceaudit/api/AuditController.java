@@ -24,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -31,11 +33,15 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * REST endpoints for submitting calls to the audit queue and querying audit results.
+ * REST endpoints for validating, enqueueing, and querying audited calls.
  */
 @RestController
 @RequestMapping("/api/calls")
 public class AuditController {
+
+    private static final int MAX_ID_LENGTH = 128;
+    private static final int MAX_TZ_LENGTH = 64;
+    private static final int MAX_BATCH_SIZE = 1000;
 
     private final CallQueue callQueue;
     private final CallRepository callRepository;
@@ -54,7 +60,11 @@ public class AuditController {
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> submitCall(@RequestBody Call call) throws InterruptedException {
+    public ResponseEntity<Map<String, Object>> submitCall(@RequestBody(required = false) Call call) throws InterruptedException {
+        String error = validateCall(call);
+        if (error != null) {
+            return ResponseEntity.badRequest().body(Map.of("error", error));
+        }
         Call normalized = ensureCallId(call);
         if (!callQueue.offer(normalized, 2000)) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
@@ -64,14 +74,28 @@ public class AuditController {
     }
 
     @PostMapping("/batch")
-    public ResponseEntity<Map<String, Object>> submitBatch(@RequestBody List<Call> calls) throws InterruptedException {
+    public ResponseEntity<Map<String, Object>> submitBatch(@RequestBody(required = false) List<Call> calls) throws InterruptedException {
         if (calls == null || calls.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Batch must not be empty"));
         }
+        if (calls.size() > MAX_BATCH_SIZE) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Batch size exceeds limit of " + MAX_BATCH_SIZE));
+        }
+        List<Call> normalizedBatch = new ArrayList<>(calls.size());
+        for (int i = 0; i < calls.size(); i++) {
+            String error = validateCall(calls.get(i));
+            if (error != null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Item " + i + ": " + error));
+            }
+            normalizedBatch.add(ensureCallId(calls.get(i)));
+        }
+
         int accepted = 0;
-        for (Call call : calls) {
-            Call normalized = ensureCallId(call);
-            callQueue.enqueue(normalized);
+        for (Call normalized : normalizedBatch) {
+            if (!callQueue.offer(normalized, 2000)) {
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body(Map.of("error", "Audit queue is full", "accepted", accepted));
+            }
             accepted++;
         }
         return ResponseEntity.accepted().body(Map.of("accepted", accepted));
@@ -150,6 +174,54 @@ public class AuditController {
                     ));
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    private String validateCall(Call call) {
+        if (call == null) {
+            return "Call payload must not be null";
+        }
+        if (call.id() != null) {
+            if (call.id().length() > MAX_ID_LENGTH) {
+                return "Call id exceeds max length of " + MAX_ID_LENGTH;
+            }
+            if (hasNul(call.id())) {
+                return "Call id contains invalid NUL byte";
+            }
+        }
+        if (call.customerId() == null || call.customerId().isBlank() || call.customerId().length() > MAX_ID_LENGTH) {
+            return "customerId is required and must be <= " + MAX_ID_LENGTH + " chars";
+        }
+        if (hasNul(call.customerId())) {
+            return "customerId contains invalid NUL byte";
+        }
+        if (call.timezone() == null || call.timezone().isBlank() || call.timezone().length() > MAX_TZ_LENGTH || hasNul(call.timezone())) {
+            return "Valid IANA timezone is required";
+        }
+        try {
+            ZoneId.of(call.timezone());
+        } catch (Exception ex) {
+            return "Invalid timezone: " + call.timezone();
+        }
+        if (call.startedAtUtc() == null) {
+            return "startedAtUtc is required";
+        }
+        if (call.utterances() == null) {
+            return "utterances must not be null";
+        }
+        for (int i = 0; i < call.utterances().size(); i++) {
+            Utterance u = call.utterances().get(i);
+            if (u == null || u.speaker() == null) {
+                return "utterance[" + i + "] and speaker must not be null";
+            }
+            if (hasNul(u.text())) {
+                return "utterance[" + i + "].text contains invalid NUL byte";
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasNul(String s) {
+        return s != null && s.indexOf('\0') >= 0;
     }
 
     private Call ensureCallId(Call call) {
