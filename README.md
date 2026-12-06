@@ -1,6 +1,6 @@
 # AI Voice Agent Safety & Invariant Verification
 
-Automated post-call and streaming policy auditor for AI voice-agent conversations, built for the Yubi Engineering Campus Challenge (Problem 4). Checks ~100,000 calls/day against configurable compliance rules (`config/policy.yaml`), persists deterministic audit verdicts and masked evidence to PostgreSQL, and surfaces violations on a live operator dashboard.
+Automated post-call policy auditor for AI voice-agent conversations, built for the Yubi Engineering Campus Challenge (Problem 4). Checks ~100,000 calls/day against configurable compliance rules (`config/policy.yaml`), persists deterministic audit verdicts and masked evidence to PostgreSQL, and surfaces violations on a live operator dashboard.
 
 ## Architecture
 

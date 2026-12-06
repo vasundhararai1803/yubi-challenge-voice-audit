@@ -17,7 +17,7 @@ AI voice agents placing ~100,000 collection calls a day create regulatory risk i
 4. Verdict, masked transcript and evidence are written in one idempotent transaction; failures retry, then dead-letter.
 5. Operators filter flagged calls on the dashboard and inspect highlighted transcripts.
 
-**Trade-off:** rules instead of an LLM judge on the hot path: deterministic, auditable and cheap, with zero false positives on our data, at the cost of recall on unseen paraphrases (§6).
+**Trade-off:** rules instead of an LLM judge on the hot path: deterministic, auditable and cheap, with precision 1.0 on synthetic data, at the cost of recall on unseen paraphrases (§6).
 
 ## 3. User Interface Design
 Dependency-free dashboard: KPIs, rule/severity charts, filterable review table and a transcript drawer highlighting offending utterances. Swagger documents the API.
@@ -28,7 +28,7 @@ API/file → validation → bounded queue → worker pool (batches, retry)
   → AuditEngine (6 pure rules → optional SemanticChecker)
   → AuditService (masking, idempotent txn | dead-letter) → PostgreSQL 16
 ```
-Each verdict is a pure function `f(call, policy)`. Rules are stateless, precompiled from YAML at startup. Text is NFKC-normalised and de-obfuscated (spacing, leetspeak, elongation); clause splitting scopes negation. Cards need Luhn plus a valid issuer prefix; Aadhaar needs Verhoeff. Writes use JDBC batches; the queue sits behind an interface ready for Kafka.
+Each verdict is a pure function `f(call, policy)`. Rules are stateless, precompiled from YAML at startup. Text is NFKC-normalised and de-obfuscated (spacing, leetspeak, elongation); clause splitting scopes negation. Cards need Luhn plus a valid issuer prefix; Aadhaar needs Verhoeff. Phrases are config; the logic is normalisation, checksums and negation scoping. Writes use JDBC batches; the queue sits behind an interface ready for Kafka.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 Verified by unit, integration and `jqwik` property tests in `tests/`:
@@ -46,13 +46,13 @@ Adversarial tests: obfuscated abuse, negation, quoting, customer profanity, card
 `make run`, `seed=42`, 100,000 calls (80% clean incl. hard negatives; 40% of violations from a separate paraphrase file), queue → workers → PostgreSQL.
 - **Environment:** 10 CPUs, Java 21.0.5, 1.5 GB heap, 10 workers, PostgreSQL 16.6, Docker on macOS.
 - **Performance:** `10,913 calls/s` (9.16 s wall); latency p50 `918 ms`, p95 `1,395 ms`, p99 `1,637 ms`, dominated by queueing behind the 10k burst.
-- **Accuracy:** precision `1.0000`, recall `0.9353`, F1 `0.9666` (TP 18,686, FP 0, FN 1,293, TN 80,021).
+- **Accuracy (synthetic data):** precision `1.0000`, recall `0.9353`, F1 `0.9666` (TP 18,686, FP 0, FN 1,293, TN 80,021).
 - **Per rule (P/R):** hours, disclosure, sensitive data, DNC `1.00/1.00`; abuse `1.00/0.77`; promises `1.00/0.84`.
 - **Cold `make run`** (build, 42 tests, benchmark): ~104 s.
 - **Caveat:** the paraphrase file has only 3–5 phrases per rule, so real out-of-sample recall will be lower.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-- **Precision vs recall:** phrase rules never fire on benign words, but miss novel paraphrases. Remedy: an async LLM/embedding judge behind `SemanticChecker`, allowed only to escalate.
+- **Precision vs recall:** phrase rules hit no benign words in our tests, but miss novel paraphrases. Remedy: an async LLM/embedding judge behind `SemanticChecker`, allowed only to escalate.
 - **At 10× (1M calls/day):** the in-memory queue (volatile, single node) and the single PostgreSQL primary are the bottlenecks. Remedy: Kafka partitioned by `callId`, stateless worker replicas, time-partitioned tables, `COPY` inserts, dashboard read replicas.
 
 ## 8. AI Assistance Audit Log
