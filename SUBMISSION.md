@@ -3,7 +3,7 @@
 - **Candidate Name:** Vasundhara Rai
 - **Institution & Roll Identifier:** Vellore Institute of Technology | 23BCE0309
 - **GitHub Repository Link:** https://github.com/vasundhararai1803/yubi-challenge-voice-audit
-- **Target Commit Hash:** f148c50
+- **Target Commit Hash:** fb3780a
 
 ---
 
