@@ -56,6 +56,6 @@ Adversarial tests: obfuscated abuse, negation, quoting, customer profanity, card
 - **At 10× (1M calls/day):** the in-memory queue (volatile, single node) and the single PostgreSQL primary are the bottlenecks. Remedy: Kafka partitioned by `callId`, stateless worker replicas, time-partitioned tables, `COPY` inserts, dashboard read replicas.
 
 ## 8. AI Assistance Audit Log
-- **Tools:** Antigravity and Claude Code (Claude) for scaffolding, tests, Docker and review.
+- **Tools:** Antigravity (IDE assistant) while I built the base system; Claude Code afterwards for review, packaging and tests.
 - **Bug 1, false positives:** AI-generated "typo" matching (edit distance 1) flagged "chief" as "thief", "closer" as "loser" and "pitch" as "bitch", all as CRITICAL abuse, while the synthetic benchmark still showed precision 1.0. Diagnosed by probing realistic sentences; fixed by removing edit-distance matching and adding a regression test.
 - **Bug 2, silent data loss:** generated persistence code treated every integrity error as a duplicate. On PostgreSQL, calls with over-long ids or NUL bytes were accepted (HTTP 202) and silently discarded; H2 tests hid it. Fixed with a duplicate-specific SQLState check, input validation, retries and a dead-letter table, all covered by tests.
